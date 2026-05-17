@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  role      String   @default("user") // "user" or "admin"
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  planners  Planner[]
+  orders    Order[]
+}
+
+model Planner {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  title       String
+  type        String   // "daily", "weekly", "monthly"
+  description String?
+  content     String   // JSON string with planner data
+  language    String   @default("sr") // Serbian by default
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  type        String   // "daily", "weekly", "monthly", "bundle"
+  price       Float
+  currency    String   @default("RSD")
+  features    String   // JSON array of features
+  icon        String?
+  color       String?
+  popular     Boolean  @default(false)
+  active      Boolean  @default(true)
+  orderCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orders      Order[]
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  amount      Float
+  currency    String   @default("RSD")
+  status      String   @default("pending") // "pending", "completed", "cancelled"
+  customerName  String?
+  customerEmail String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  eventType  String   // "page_view", "planner_generated", "pdf_download", "purchase", "signup"
+  page       String?
+  source     String?  // traffic source
+  metadata   String?  // JSON string with additional data
+  sessionId  String?
+  userId     String?
+  createdAt  DateTime @default(now())
+}
+
+model SiteAnalytics {
+  id           String   @id @default(cuid())
+  date         String   @unique // YYYY-MM-DD
+  visitors     Int      @default(0)
+  pageViews    Int      @default(0)
+  plannersGenerated Int @default(0)
+  pdfDownloads Int      @default(0)
+  purchases    Int      @default(0)
+  revenue      Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
